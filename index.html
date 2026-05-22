@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0F172A">
+<title>Planeador EF 2026 – Jhoan Suárez</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  :root{
+    --bg:#0F172A; --bg2:#1E293B; --bg3:#334155;
+    --text:#F1F5F9; --text2:#94A3B8; --text3:#64748B;
+    --border:rgba(255,255,255,0.1);
+    --c1:#3B82F6; --c2:#10B981; --c3:#EF4444;
+    --gold:#F59E0B; --purple:#8B5CF6;
+    --radius:14px; --gap:10px;
+    --font: 'Georgia', serif;
+    --font2: system-ui, -apple-system, sans-serif;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden;}
+  #app{height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+  /* ── HEADER ── */
+  #header{
+    background:linear-gradient(135deg,#1E3A5F,#0F172A);
+    border-bottom:1px solid var(--border);
+    padding:12px 16px;
+    display:flex;align-items:center;gap:10px;
+    min-height:60px;flex-shrink:0;
+  }
+  #header .logo{font-size:22px;}
+  #header .hinfo{flex:1;}
+  #header .htitle{font-size:17px;font-weight:bold;color:#F8FAFC;}
+  #header .hsub{font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;}
+  #header .hdate{font-size:11px;color:var(--c1);margin-top:2px;}
+  #header .hbtn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+    border-radius:8px;color:white;padding:6px 10px;cursor:pointer;font-size:18px;display:flex;align-items:center;}
+
+  /* ── VIEWS ── */
+  .view{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .view.active{display:flex;flex-direction:column;}
+
+  /* ── HOME VIEW ── */
+  #v-home{padding:20px 16px;gap:16px;}
+  .status-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px 20px;text-align:center;}
+  .status-card .sc-label{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+  .status-card .sc-date{font-size:16px;font-weight:bold;}
+  .status-card .sc-ctx{margin-top:8px;font-size:12px;padding:4px 12px;border-radius:20px;
+    display:inline-block;font-family:var(--font2);}
+  .sc-ctx.cls{background:rgba(16,185,129,.15);color:#86EFAC;}
+  .sc-ctx.vac{background:rgba(245,158,11,.15);color:#FCD34D;}
+  .sc-ctx.oth{background:rgba(148,163,184,.1);color:#94A3B8;}
+
+  .grade-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .grade-btn{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius);
+    padding:20px 12px;cursor:pointer;text-align:center;transition:all .15s;
+    display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .grade-btn:active{transform:scale(.97);}
+  .grade-btn .gb-emoji{font-size:36px;}
+  .grade-btn .gb-label{font-size:15px;font-weight:bold;color:#F8FAFC;}
+  .grade-btn .gb-sub{font-size:10px;color:var(--text3);font-family:var(--font2);}
+  .grade-btn .gb-tema{font-size:10px;margin-top:2px;padding:2px 8px;border-radius:10px;font-family:var(--font2);}
+
+  .section-title{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;
+    text-align:center;padding:4px 0;}
+
+  .trim-badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .trim-badge{border-radius:20px;padding:5px 14px;font-size:11px;font-family:var(--font2);}
+
+  /* ── SESSION VIEW ── */
+  #v-session{padding:0;}
+  #session-header{padding:10px 14px 0;flex-shrink:0;}
+  #session-scroll{flex:1;overflow-y:auto;padding:10px 14px 20px;-webkit-overflow-scrolling:touch;}
+
+  .trim-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;
+    scrollbar-width:none;-ms-overflow-style:none;}
+  .trim-tabs::-webkit-scrollbar{display:none;}
+  .ttab{flex:0 0 auto;border-radius:20px;padding:5px 14px;font-size:11px;cursor:pointer;
+    border:1.5px solid transparent;font-family:var(--font2);transition:all .15s;}
+
+  .week-nav{display:flex;align-items:center;gap:8px;margin:10px 0;}
+  .wnav-btn{background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+    padding:8px 14px;color:white;cursor:pointer;font-size:15px;font-family:var(--font2);}
+  .wnav-btn:disabled{color:var(--bg3);cursor:not-allowed;}
+  .wnav-info{flex:1;text-align:center;border-radius:12px;padding:9px 8px;}
+  .wnav-info .wn-num{font-size:13px;font-weight:bold;}
+  .wnav-info .wn-rng{font-size:10px;color:var(--text3);margin-top:2px;font-family:var(--font2);}
+
+  .accordion{margin-bottom:8px;border-radius:var(--radius);overflow:hidden;
+    border:1px solid var(--border);}
+  .acc-header{width:100%;background:var(--bg2);border:none;padding:13px 14px;cursor:pointer;
+    color:white;display:flex;align-items:center;gap:8px;text-align:left;}
+  .acc-header:active{background:var(--bg3);}
+  .acc-icon{font-size:18px;flex-shrink:0;}
+  .acc-label{flex:1;font-size:13px;font-weight:bold;font-family:var(--font);}
+  .acc-arrow{font-size:12px;opacity:.6;font-family:var(--font2);}
+  .acc-body{background:rgba(255,255,255,.02);padding:12px 14px;
+    border-top:1px solid rgba(255,255,255,.06);display:none;}
+  .acc-body.open{display:block;}
+  .acc-text{font-size:12px;line-height:1.8;color:#CBD5E1;white-space:pre-wrap;font-family:var(--font2);}
+
+  .comp-grid{display:flex;flex-direction:column;gap:10px;}
+  .comp-item .ci-label{font-size:10px;font-weight:bold;letter-spacing:1px;
+    text-transform:uppercase;margin-bottom:3px;font-family:var(--font2);}
+  .comp-item .ci-text{font-size:12px;color:#CBD5E1;line-height:1.6;font-family:var(--font2);}
+
+  .notes-area{width:100%;min-height:80px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.15);border-radius:10px;
+    color:#F1F5F9;padding:8px 10px;font-size:12px;line-height:1.6;
+    resize:vertical;font-family:var(--font2);}
+
+  .footer-info{margin:8px 0 0;padding:10px 14px;background:rgba(255,255,255,.03);
+    border-radius:10px;text-align:center;font-size:10px;color:var(--text3);font-family:var(--font2);}
+
+  /* ── CALENDAR VIEW ── */
+  #v-calendar{padding:14px;}
+  .cal-title{font-size:12px;color:var(--text3);text-align:center;margin-bottom:12px;font-family:var(--font2);}
+  .cal-week{display:flex;align-items:center;gap:10px;background:var(--bg2);
+    border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;
+    margin-bottom:6px;cursor:pointer;transition:all .15s;}
+  .cal-week:active{transform:scale(.99);}
+  .cal-wnum{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;
+    justify-content:center;font-weight:bold;font-size:13px;flex-shrink:0;font-family:var(--font2);}
+  .cal-winfo{}
+  .cal-wlabel{font-size:13px;font-family:var(--font);}
+  .cal-wrng{font-size:10px;color:var(--text3);margin-top:1px;font-family:var(--font2);}
+  .badge-hoy{background:#22C55E;border-radius:10px;padding:2px 7px;font-size:9px;
+    color:white;margin-left:auto;flex-shrink:0;font-family:var(--font2);}
+  .badge-vac{background:#64748B;border-radius:10px;padding:2px 7px;font-size:9px;
+    color:white;margin-left:auto;flex-shrink:0;font-family:var(--font2);}
+
+  /* ── BOTTOM NAV ── */
+  #bottom-nav{display:flex;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;}
+  .bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;
+    padding:8px 4px 6px;cursor:pointer;border:none;background:transparent;
+    color:var(--text3);transition:color .15s;gap:2px;}
+  .bnav-btn.active{color:var(--c1);}
+  .bnav-icon{font-size:20px;}
+  .bnav-label{font-size:9px;text-transform:uppercase;letter-spacing:.8px;font-family:var(--font2);}
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar{width:3px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="logo">🏃</div>
+    <div class="hinfo">
+      <div class="htitle">Planeador EF 2026</div>
+      <div class="hsub">IENC · Sede San Nicolás · Soacha</div>
+      <div class="hdate" id="hdate-display">Cargando...</div>
+    </div>
+    <button class="hbtn" id="btn-back-home" title="Inicio" style="display:none" onclick="goHome()">🏠</button>
+    <button class="hbtn" id="btn-calendar-toggle" title="Calendario" style="display:none">📅</button>
+  </div>
+
+  <!-- VIEW: HOME -->
+  <div class="view active" id="v-home">
+    <div class="status-card" id="status-card">
+      <div class="sc-label">Hoy</div>
+      <div class="sc-date" id="sc-date-text">—</div>
+      <div class="sc-ctx oth" id="sc-ctx-text">Calculando...</div>
+    </div>
+    <div class="section-title">Seleccionar Grado</div>
+    <div class="grade-grid" id="grade-grid"><!-- injected --></div>
+    <div class="section-title">Períodos académicos</div>
+    <div class="trim-badges" id="trim-badges"><!-- injected --></div>
+    <div style="padding:10px 0 4px;text-align:center;font-size:10px;color:#334155;font-family:system-ui">
+      Luis Carlos Gómez Torres · 100 min/semana
+    </div>
+  </div>
+
+  <!-- VIEW: SESSION -->
+  <div class="view" id="v-session">
+    <div id="session-header">
+      <div class="trim-tabs" id="trim-tabs"><!-- injected --></div>
+      <div class="week-nav" id="week-nav"><!-- injected --></div>
+    </div>
+    <div id="session-scroll"><!-- injected --></div>
+  </div>
+
+  <!-- VIEW: CALENDAR -->
+  <div class="view" id="v-calendar">
+    <div class="cal-title" id="cal-title">Calendario</div>
+    <div id="cal-weeks"><!-- injected --></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bottom-nav">
+    <button class="bnav-btn active" id="nav-home" onclick="goHome()">
+      <span class="bnav-icon">🏠</span><span class="bnav-label">Inicio</span>
+    </button>
+    <button class="bnav-btn" id="nav-session" onclick="goSession()" style="display:none">
+      <span class="bnav-icon">📋</span><span class="bnav-label">Clase</span>
+    </button>
+    <button class="bnav-btn" id="nav-calendar" onclick="goCalendar()" style="display:none">
+      <span class="bnav-icon">📅</span><span class="bnav-label">Calendario</span>
+    </button>
+  </div>
+
+</div>
+
+<script>
+/* ═══════ DATA ═══════ */
+// ═══════════════════════════════════════════════
+// CALENDARIO ACADÉMICO 2026 (compartido)
+// ═══════════════════════════════════════════════
+const CALENDAR = {
+  T1: {
+    label:"I Trimestre", color:"#3B82F6", dark:"#1D4ED8",
+    tema:{ sexto:"Gimnasia", septimo:"Voleibol – Patrones", octavo:"Voleibol", noveno:"Balonmano" },
+    weeks:[
+      {n:1,rng:"26 ene – 1 feb",  ms:new Date(2026,0,26),me:new Date(2026,1,1)},
+      {n:2,rng:"2 – 8 feb",       ms:new Date(2026,1,2), me:new Date(2026,1,8)},
+      {n:3,rng:"9 – 15 feb",      ms:new Date(2026,1,9), me:new Date(2026,1,15)},
+      {n:4,rng:"16 – 22 feb",     ms:new Date(2026,1,16),me:new Date(2026,1,22)},
+      {n:5,rng:"23 feb – 1 mar",  ms:new Date(2026,1,23),me:new Date(2026,2,1)},
+      {n:6,rng:"2 – 8 mar",       ms:new Date(2026,2,2), me:new Date(2026,2,8)},
+      {n:7,rng:"9 – 15 mar",      ms:new Date(2026,2,9), me:new Date(2026,2,15)},
+      {n:8,rng:"16 – 22 mar",     ms:new Date(2026,2,16),me:new Date(2026,2,22)},
+      {n:9,rng:"23 – 29 mar",     ms:new Date(2026,2,23),me:new Date(2026,2,29)},
+      {n:10,rng:"6 – 12 abr",     ms:new Date(2026,3,6), me:new Date(2026,3,12)},
+      {n:11,rng:"13 – 19 abr",    ms:new Date(2026,3,13),me:new Date(2026,3,19)},
+      {n:12,rng:"20 – 26 abr",    ms:new Date(2026,3,20),me:new Date(2026,3,26)},
+      {n:13,rng:"27 abr – 3 may", ms:new Date(2026,3,27),me:new Date(2026,4,3)},
+      {n:14,rng:"4 – 10 may",     ms:new Date(2026,4,4), me:new Date(2026,4,10)},
+    ],
+    vacStart:new Date(2026,2,30),vacEnd:new Date(2026,3,5),
+    start:new Date(2026,0,26),end:new Date(2026,4,10)
+  },
+  T2: {
+    label:"II Trimestre", color:"#10B981", dark:"#047857",
+    tema:{ sexto:"Atletismo", septimo:"Baloncesto", octavo:"Futsal", noveno:"Baloncesto" },
+    weeks:[
+      {n:1,rng:"11 – 17 may",    ms:new Date(2026,4,11),me:new Date(2026,4,17)},
+      {n:2,rng:"18 – 24 may",    ms:new Date(2026,4,18),me:new Date(2026,4,24)},
+      {n:3,rng:"25 – 31 may",    ms:new Date(2026,4,25),me:new Date(2026,4,31)},
+      {n:4,rng:"1 – 7 jun",      ms:new Date(2026,5,1), me:new Date(2026,5,7)},
+      {n:5,rng:"8 – 14 jun",     ms:new Date(2026,5,8), me:new Date(2026,5,14)},
+      {n:6,rng:"15 – 21 jun",    ms:new Date(2026,5,15),me:new Date(2026,5,21)},
+      {n:7,rng:"13 – 19 jul",    ms:new Date(2026,6,13),me:new Date(2026,6,19)},
+      {n:8,rng:"20 – 26 jul",    ms:new Date(2026,6,20),me:new Date(2026,6,26)},
+      {n:9,rng:"27 jul – 2 ago", ms:new Date(2026,6,27),me:new Date(2026,7,2)},
+      {n:10,rng:"3 – 9 ago",     ms:new Date(2026,7,3), me:new Date(2026,7,9)},
+      {n:11,rng:"10 – 16 ago",   ms:new Date(2026,7,10),me:new Date(2026,7,16)},
+      {n:12,rng:"17 – 23 ago",   ms:new Date(2026,7,17),me:new Date(2026,7,23)},
+      {n:13,rng:"24 – 30 ago",   ms:new Date(2026,7,24),me:new Date(2026,7,30)},
+    ],
+    vacStart:new Date(2026,5,22),vacEnd:new Date(2026,6,12),
+    start:new Date(2026,4,11),end:new Date(2026,7,30)
+  },
+  T3: {
+    label:"III Trimestre", color:"#EF4444", dark:"#B91C1C",
+    tema:{ sexto:"Futsal", septimo:"Futsal", octavo:"Balonmano", noveno:"Voleibol – Cualidades Físicas" },
+    weeks:[
+      {n:1,rng:"31 ago – 6 sep", ms:new Date(2026,7,31),me:new Date(2026,8,6)},
+      {n:2,rng:"7 – 13 sep",     ms:new Date(2026,8,7), me:new Date(2026,8,13)},
+      {n:3,rng:"14 – 20 sep",    ms:new Date(2026,8,14),me:new Date(2026,8,20)},
+      {n:4,rng:"21 – 27 sep",    ms:new Date(2026,8,21),me:new Date(2026,8,27)},
+      {n:5,rng:"28 sep – 4 oct", ms:new Date(2026,8,28),me:new Date(2026,9,4)},
+      {n:6,rng:"12 – 18 oct",    ms:new Date(2026,9,12),me:new Date(2026,9,18)},
+      {n:7,rng:"19 – 25 oct",    ms:new Date(2026,9,19),me:new Date(2026,9,25)},
+      {n:8,rng:"26 oct – 1 nov", ms:new Date(2026,9,26),me:new Date(2026,10,1)},
+      {n:9,rng:"2 – 8 nov",      ms:new Date(2026,10,2),me:new Date(2026,10,8)},
+      {n:10,rng:"9 – 15 nov",    ms:new Date(2026,10,9),me:new Date(2026,10,15)},
+      {n:11,rng:"16 – 22 nov",   ms:new Date(2026,10,16),me:new Date(2026,10,22)},
+      {n:12,rng:"23 – 29 nov",   ms:new Date(2026,10,23),me:new Date(2026,10,29)},
+      {n:13,rng:"30 nov – 4 dic",ms:new Date(2026,11,30),me:new Date(2026,11,4)},
+    ],
+    vacStart:new Date(2026,9,5),vacEnd:new Date(2026,9,11),
+    start:new Date(2026,7,31),end:new Date(2026,11,4)
+  }
+};
+
+// ═══════════════════════════════════════════════
+// GRADOS
+// ═══════════════════════════════════════════════
+const GRADES = [
+  { id:"sexto",   label:"Grado 6°", sub:"607 / 608",        emoji:"🤸", color:"#3B82F6", bg:"rgba(59,130,246,0.12)" },
+  { id:"septimo", label:"Grado 7°", sub:"705 / 706",        emoji:"🏐", color:"#10B981", bg:"rgba(16,185,129,0.12)" },
+  { id:"octavo",  label:"Grado 8°", sub:"805 / 806 / 807",  emoji:"⚽", color:"#F59E0B", bg:"rgba(245,158,11,0.12)" },
+  { id:"noveno",  label:"Grado 9°", sub:"905",              emoji:"🤾", color:"#8B5CF6", bg:"rgba(139,92,246,0.12)" },
+];
+
+// ═══════════════════════════════════════════════
+// COMPETENCIAS
+// ═══════════════════════════════════════════════
+const COMP = {
+  sexto:{
+    T1:{sp:"Reconoce habilidades físicas propias y las relaciona con los patrones básicos de movimiento presentes en la gimnasia.",src:"Ejecuta esquemas y figuras gimnásticas individuales y colectivas aplicando los fundamentos básicos trabajados.",scm:"Expresa con claridad las características de los movimientos gimnásticos de forma oral y escrita.",scv:"Valora el esfuerzo propio y el de sus compañeros, participando con respeto y responsabilidad."},
+    T2:{sp:"Identifica los fundamentos básicos del atletismo y las características de las diferentes pruebas de pista y campo.",src:"Realiza pruebas de pista y campo aplicando los fundamentos técnicos básicos del atletismo.",scm:"Explica las técnicas de las pruebas atléticas y comunica sus resultados de forma oral y escrita.",scv:"Participa con actitud positiva y respeta las normas del juego limpio en todas las actividades."},
+    T3:{sp:"Reconoce los patrones de movimiento del futsal y los relaciona con sus fundamentos técnicos básicos.",src:"Ejecuta en juegos predeportivos los fundamentos técnicos básicos del futsal.",scm:"Expresa con claridad las reglas básicas del futsal y comunica decisiones de juego.",scv:"Participa con fairplay, respeto por las reglas y valoración del trabajo en equipo."}
+  },
+  septimo:{
+    T1:{sp:"Identifica la importancia del desarrollo de los patrones de manipulación en actividades predeportivas del voleibol.",src:"Ejecuta los patrones de manipulación en juegos y actividades predeportivas del voleibol.",scm:"Propone de forma participativa actividades con movimientos coordinativos en el voleibol.",scv:"Demuestra respeto, cooperación y fair play en todas las actividades del trimestre."},
+    T2:{sp:"Identifica los fundamentos básicos del baloncesto y los relaciona con las actividades predeportivas.",src:"Ejecuta los fundamentos básicos del baloncesto a través de juegos predeportivos.",scm:"Plantea actividades direccionadas a los fundamentos técnicos del baloncesto.",scv:"Trabaja en equipo con actitud positiva y respeto por los compañeros durante el trimestre."},
+    T3:{sp:"Diferencia los fundamentos básicos del futsal y los articula con los patrones de movimiento.",src:"Apropia y ejecuta los fundamentos técnicos del futsal en situaciones predeportivas.",scm:"Comunica con claridad los fundamentos del futsal e identifica aspectos de mejora en su práctica.",scv:"Participa con responsabilidad, fairplay y valoración del trabajo en equipo en el futsal."}
+  },
+  octavo:{
+    T1:{sp:"Identifica reglamento y fundamentos técnicos-tácticos básicos del voleibol.",src:"Trabaja de manera adecuada fundamentos técnicos-tácticos del voleibol en situaciones de juego.",scm:"Expresa con claridad los fundamentos del voleibol y propone actividades para mejorarlos.",scv:"Demuestra respeto, cooperación y espíritu deportivo en todas las prácticas del trimestre."},
+    T2:{sp:"Identifica reglamento y fundamentos técnicos-tácticos del futsal y los relaciona con el juego.",src:"Aplica en la práctica fundamentos técnico-tácticos del futsal en actividades y situaciones de juego.",scm:"Comunica con claridad los fundamentos del futsal y argumenta decisiones tácticas en el juego.",scv:"Demuestra responsabilidad, cooperación y fairplay en todas las actividades del futsal."},
+    T3:{sp:"Conoce aspectos generales, fundamentos y reglamento básico del balonmano.",src:"Ejecuta fundamentos técnicos básicos del balonmano en situaciones de aprendizaje.",scm:"Expresa con claridad el reglamento básico del balonmano y describe sus fundamentos técnicos.",scv:"Participa con responsabilidad, respeto y espíritu de equipo en el balonmano."}
+  },
+  noveno:{
+    T1:{sp:"Identifica y describe los fundamentos técnicos y tácticos básicos del balonmano y su aplicación en el juego.",src:"Ejecuta con progresiva eficiencia los fundamentos técnicos del balonmano en situaciones reales.",scm:"Explica los fundamentos del balonmano y comunica decisiones de juego asertivamente.",scv:"Participa con responsabilidad, fair play y espíritu de equipo en todas las actividades."},
+    T2:{sp:"Identifica los fundamentos técnicos básicos del baloncesto y su aplicación en situaciones reales.",src:"Ejecuta fundamentos técnicos individuales y colectivos del baloncesto con progresiva eficiencia.",scm:"Aplica fundamentos tácticos en situaciones reales de juego y comunica decisiones con claridad.",scv:"Demuestra respeto, trabajo en equipo y espíritu deportivo en todas las actividades."},
+    T3:{sp:"Reconoce y clasifica los fundamentos técnicos del voleibol y los relaciona con sistemas de juego.",src:"Ejecuta fundamentos técnicos del voleibol con eficiencia y selecciona actividades físicas para la salud.",scm:"Explica posiciones, rotaciones y sistemas de recepción con claridad.",scv:"Participa con actitud positiva, respeta las rotaciones y valora el trabajo colectivo."}
+  }
+};
+
+// ═══════════════════════════════════════════════
+// GENERADOR GENÉRICO DE SESIONES
+// ═══════════════════════════════════════════════
+function genSessions(grado, trim, deporte, total) {
+  const temas = {
+    // SEXTO (igual que versión Luis Carlos)
+    "sexto-T1-Gimnasia": [
+      ["Nota en cuaderno: definición, tipos y beneficios de la gimnasia.","Identificar qué es la gimnasia, su historia e importancia para el desarrollo corporal.","① Calentamiento: trote y movilidad articular (10 min)\n② Exposición oral: historia y tipos de gimnasia (25 min)\n③ Video corto: ejemplos de gimnasia (15 min)\n④ Mesa redonda: beneficios (20 min)\n⑤ Registro en cuaderno (20 min)\n⑥ Cierre (10 min)\n\n📦 Recursos: cuaderno, tablero, patio.","Revisión de cuaderno. Participación activa en mesa redonda.","Resumen escrito de 10 líneas sobre la gimnasia y sus beneficios.","Estudiantes con limitación participan en mesa redonda desde la banca."],
+      ["Participación en circuito. Descripción oral de 3 patrones ejecutados.","Identificar y ejecutar los patrones básicos de movimiento en circuitos.","① Calentamiento articular (10 min)\n② Patrones: caminar, correr, saltar, lanzar, rodar (15 min)\n③ Circuito por estaciones (40 min)\n④ Juego integrador: 3 patrones combinados (25 min)\n⑤ Descripción oral (10 min)\n\n📦 Recursos: conos, aros, balones de espuma.","Lista de chequeo por estación. Autoevaluación oral.","Video en casa de 3 patrones y descripción escrita.","Adaptar estaciones para movilidad reducida."],
+      ["Posiciones básicas ejecutadas. Nota en cuaderno.","Reconocer y ejecutar posiciones básicas: vela, plancha, estrella, equilibrios.","① Calentamiento dinámico (10 min)\n② Demostración de posiciones (15 min)\n③ Práctica guiada en parejas (35 min)\n④ Circuito de posiciones (30 min)\n⑤ Cierre (10 min)\n\n📦 Recursos: colchonetas si hay, patio.","Observación directa. Coevaluación entre parejas.","Practicar vela y plancha en casa y describir cómo las realizó.","Adaptar a silla o con apoyo si es necesario."],
+      ["Rollo adelante y rodada lateral. Lista de chequeo.","Ejecutar rodadas y rollo adelante con control y seguridad.","① Movilidad de columna y cuello (10 min)\n② Principios de seguridad (10 min)\n③ Práctica progresiva: rodada → rollo con ayuda → autónomo (40 min)\n④ Circuito mixto (30 min)\n⑤ Retroalimentación (10 min)\n\n📦 Recursos: colchonetas o zonas blandas.","Lista de chequeo individual. Coevaluación por parejas.","Rodada lateral en casa sobre superficie blanda.","Con contraindicación: observar y describir el proceso."],
+      ["Cuadro comparativo: calentamiento general vs. específico.","Diferenciar y aplicar el calentamiento general y específico.","① ¿Para qué sirve el calentamiento? (10 min)\n② General vs. específico con ejemplos (20 min)\n③ Práctica general (20 min)\n④ Calentamiento específico para gimnasia (30 min)\n⑤ Cuadro comparativo en cuaderno (20 min)\n\n📦 Recursos: cuaderno, patio.","Cuadro comparativo (Saber Pensar). Ejecución.","Diseñar rutina de calentamiento de 5 min y presentarla.","Énfasis en prevención de lesiones."],
+      ["Secuencia de 4 movimientos gimnásticos diseñada y ejecutada.","Construir y ejecutar una secuencia individual de 4 elementos.","① Calentamiento específico (10 min)\n② Repaso de elementos (20 min)\n③ Diseño de la secuencia (10 min)\n④ Construcción y ensayo (40 min)\n⑤ Presentación voluntaria (20 min)\n\n📦 Recursos: patio, conos, cuaderno.","Rúbrica: postura, fluidez y control. Autoevaluación.","Practicar en casa describiendo cada elemento.","Respetar ritmos individuales."],
+      ["Figura gimnástica en pareja con equilibrio.","Construir figuras simples en parejas desarrollando confianza.","① Dinámica de confianza (15 min)\n② Base y volante en figuras (15 min)\n③ Práctica de 3 figuras en pareja (45 min)\n④ Presentación (15 min)\n⑤ Coevaluación (10 min)\n\n📦 Recursos: patio, colchonetas.","Equilibrio y comunicación. Coevaluación.","Figura simple con familiar en casa.","Garantizar compatibilidad de peso en parejas."],
+      ["Figura grupal (3–4 personas) con sincronización.","Ejecutar figuras grupales con roles diferenciados.","① Calentamiento lúdico (10 min)\n② Roles: base, volante, apoyo (15 min)\n③ Ensayo por grupos (50 min)\n④ Presentación (15 min)\n⑤ Evaluación colaborativa (10 min)\n\n📦 Recursos: patio, colchonetas.","Rúbrica grupal: coordinación, roles, seguridad.","Plan escrito de mejora para la figura practicada.","El docente supervisa permanentemente la seguridad."],
+      ["Esquema gimnástico grupal creativo presentado.","Diseñar y ejecutar un esquema colectivo con elementos creativos.","① Activación creativa (10 min)\n② Diseño del esquema grupal (10 min)\n③ Creación y ensayo (50 min)\n④ Presentaciones (20 min)\n⑤ Retroalimentación (10 min)\n\n📦 Recursos: patio, música si hay.","Creatividad, técnica y trabajo en equipo.","Proponer modificación que mejore el esquema.","Valorar creatividad sobre perfección técnica."],
+      ["Presentación final del esquema grupal. Coevaluación.","Presentar el esquema con fluidez, precisión y expresión corporal.","① Calentamiento (15 min)\n② Últimos ensayos (25 min)\n③ Presentaciones finales (45 min)\n④ Coevaluación (10 min)\n⑤ Cierre (5 min)\n\n📦 Recursos: patio, rúbrica.","Rúbrica: técnica, expresión y equipo. Coevaluación.","Descripción escrita de cada elemento del esquema.","Ambiente de respeto y motivación."],
+      ["Cuaderno organizado. Retroalimentación final.","Reflexionar sobre el proceso e identificar fortalezas y mejoras.","① Revisión de cuadernos (20 min)\n② Plenaria: ¿qué aprendimos? (25 min)\n③ Retroalimentación docente (25 min)\n④ Autoevaluación por 4 saberes (20 min)\n⑤ Cierre (10 min)\n\n📦 Recursos: cuaderno, ficha autoevaluación.","Autoevaluación por 4 saberes. Cuaderno revisado.","Plan personal de mejora con acciones concretas.","La autoevaluación contribuye a la calificación."],
+      ["Prueba teórica resuelta. Evaluación práctica individual.","Demostrar aprendizajes mediante prueba práctica y teórica.","① Calentamiento (10 min)\n② Evaluación práctica: secuencia elegida (45 min)\n③ Prueba teórica escrita (30 min)\n④ Auto y coevaluación (15 min)\n\n📦 Recursos: rúbrica, prueba escrita.","Rúbrica práctica. Prueba escrita. Auto y coevaluación.","Práctica de elementos con mayor dificultad.","La evaluación se adapta a capacidades individuales."],
+      ["Actividades lúdicas integradoras. Cuaderno al día.","Consolidar aprendizajes con actividades lúdicas integradoras.","① Actividad lúdica con elementos gimnásticos (40 min)\n② Repaso del trimestre (20 min)\n③ Nivelaciones pendientes (25 min)\n④ Cuaderno al día (10 min)\n⑤ Cierre (5 min)\n\n📦 Recursos: patio, materiales disponibles.","Participación (Saber Convivir). Cuaderno revisado.","Entrega definitiva de actividades pendientes.","Ambiente positivo para cerrar el trimestre."],
+      ["Entrega de nivelaciones. Reflexión oral final.","Cerrar el trimestre con retroalimentación y proyección al siguiente.","① Nivelaciones (30 min)\n② Retroalimentación y proyección T2 (20 min)\n③ Presentación: Atletismo T2 (15 min)\n④ Compromisos para T2 (20 min)\n⑤ Cierre (15 min)\n\n📦 Recursos: cuaderno, notas.","Nivelaciones entregadas. Participación en reflexión.","Acuerdo de fecha límite de compromisos.","Informar sobre expectativas del T2."]
+    ],
+  };
+
+  // Devuelve sesiones específicas si existen, sino genera estructura base
+  const key = `${grado}-${trim}-${deporte}`;
+  if (temas[key]) return temas[key];
+
+  // Estructura base enriquecida por deporte
+  const deporteInfo = {
+    "Gimnasia":         { icon:"🤸", obj:"Desarrollar los fundamentos gimnásticos", rec:"colchonetas, patio, conos" },
+    "Voleibol – Patrones":{ icon:"🏐", obj:"Desarrollar patrones de manipulación aplicados al voleibol", rec:"balones de voleibol, red o cuerda, patio" },
+    "Voleibol":         { icon:"🏐", obj:"Desarrollar fundamentos técnico-tácticos del voleibol", rec:"balones de voleibol, red o cuerda, patio" },
+    "Atletismo":        { icon:"🏃", obj:"Desarrollar fundamentos de las pruebas atléticas", rec:"conos, cronómetro, cinta métrica, patio" },
+    "Baloncesto":       { icon:"🏀", obj:"Desarrollar fundamentos técnicos del baloncesto", rec:"balones de baloncesto, aro o aro adaptado, patio" },
+    "Futsal":           { icon:"⚽", obj:"Desarrollar fundamentos técnicos del futsal", rec:"balones de microfútbol, conos, patio" },
+    "Balonmano":        { icon:"🤾", obj:"Desarrollar fundamentos técnicos del balonmano", rec:"balones de balonmano, arcos o conos, patio" },
+    "Voleibol – Cualidades Físicas":{ icon:"🏐", obj:"Consolidar el voleibol y desarrollar cualidades físicas para la salud", rec:"balones, red, conos, cronómetro" },
+  };
+  const d = deporteInfo[deporte] || { icon:"⚽", obj:`Desarrollar fundamentos de ${deporte}`, rec:"materiales deportivos disponibles" };
+
+  return Array.from({length:total}, (_,i) => [
+    `Evidencia Semana ${i+1} — ${deporte}: participación activa y registro en cuaderno.`,
+    `${d.obj} — Sesión ${i+1} de ${total}.`,
+    `① Calentamiento específico (10 min)\n② Explicación y demostración del fundamento de la sesión (20 min)\n③ Práctica guiada: progresión simple → con compañero → situación de juego (50 min)\n④ Retroalimentación y registro (15 min)\n⑤ Cierre y compromisos (5 min)\n\n📦 Recursos: ${d.rec}.`,
+    `Observación de técnica y participación activa. Lista de chequeo (Saber Resolver / Saber Convivir).`,
+    `Práctica autónoma del fundamento trabajado en casa — 10 min diarios.`,
+    `Adaptar la exigencia técnica a las capacidades individuales de cada estudiante.`
+  ]);
+}
+
+// ═══════════════════════════════════════════════
+// SESIONES COMPLETAS POR GRADO Y TRIMESTRE
+// ═══════════════════════════════════════════════
+const SESSIONS = {
+  sexto: {
+    T1: genSessions("sexto","T1","Gimnasia",14),
+    T2: genSessions("sexto","T2","Atletismo",13),
+    T3: genSessions("sexto","T3","Futsal",13)
+  },
+  septimo: {
+    T1: genSessions("septimo","T1","Voleibol – Patrones",14),
+    T2: genSessions("septimo","T2","Baloncesto",13),
+    T3: genSessions("septimo","T3","Futsal",13)
+  },
+  octavo: {
+    T1: genSessions("octavo","T1","Voleibol",14),
+    T2: genSessions("octavo","T2","Futsal",13),
+    T3: genSessions("octavo","T3","Balonmano",13)
+  },
+  noveno: {
+    T1: genSessions("noveno","T1","Balonmano",14),
+    T2: genSessions("noveno","T2","Baloncesto",13),
+    T3: genSessions("noveno","T3","Voleibol – Cualidades Físicas",13)
+  }
+};
+
+// ═══════════════════════════════════════════════
+// UTILIDADES DE FECHA
+// ═══════════════════════════════════════════════
+function getAcademicContext() {
+  const today = new Date(); today.setHours(12,0,0,0);
+  for (const [tKey,tData] of Object.entries(CALENDAR)) {
+    if (today < tData.start || today > tData.end) continue;
+    if (today >= tData.vacStart && today <= tData.vacEnd)
+      return { status:'vacation', trimKey:tKey, trimData:tData };
+    for (let i=0;i<tData.weeks.length;i++) {
+      const w = tData.weeks[i];
+      if (today >= w.ms && today <= w.me)
+        return { status:'class', trimKey:tKey, trimData:tData, weekIdx:i };
+    }
+    return { status:'between_weeks', trimKey:tKey, trimData:tData, weekIdx:0 };
+  }
+  const yr = today.getFullYear();
+  if (yr<2026||(yr===2026&&today<CALENDAR.T1.start))
+    return { status:'before_year', trimKey:'T1', trimData:CALENDAR.T1, weekIdx:0 };
+  return { status:'after_year', trimKey:'T3', trimData:CALENDAR.T3, weekIdx:12 };
+}
+
+function fmtDate(d) {
+  const dn=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const mn=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${dn[d.getDay()]} ${d.getDate()} de ${mn[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+/* ═══════ STATE ═══════ */
+const state = {
+  grade: null,
+  trim: 'T1',
+  weekIdx: 0,
+  openSections: {},
+  notes: {},
+  currentView: 'home',
+  todayCtx: null
+};
+
+/* ═══════ INIT ═══════ */
+window.addEventListener('DOMContentLoaded', () => {
+  const ctx = getAcademicContext();
+  state.todayCtx = ctx;
+  state.trim = ctx.trimKey;
+  state.weekIdx = ctx.weekIdx || 0;
+
+  // Header date
+  const today = new Date();
+  document.getElementById('hdate-display').textContent = fmtDate(today);
+  document.getElementById('sc-date-text').textContent = fmtDate(today);
+
+  // Status context
+  const ctxEl = document.getElementById('sc-ctx-text');
+  const statusMap = {
+    class: `📚 ${ctx.trimData.label} · Semana ${(ctx.weekIdx||0)+1}`,
+    vacation: '🏖️ Período de vacaciones',
+    before_year: '⏳ Antes del inicio del año',
+    after_year: '🏁 Año escolar finalizado',
+    between_weeks: '📆 Entre semanas'
+  };
+  ctxEl.textContent = statusMap[ctx.status] || '📆 Fuera de período';
+  ctxEl.className = 'sc-ctx ' + (ctx.status === 'class' ? 'cls' : ctx.status === 'vacation' ? 'vac' : 'oth');
+
+  // Grade grid
+  const gg = document.getElementById('grade-grid');
+  GRADES.forEach(g => {
+    const tema = CALENDAR[ctx.trimKey]?.tema?.[g.id] || '';
+    const btn = document.createElement('button');
+    btn.className = 'grade-btn';
+    btn.style.borderColor = g.color + '55';
+    btn.style.background = g.bg;
+    btn.innerHTML = `
+      <span class="gb-emoji">${g.emoji}</span>
+      <span class="gb-label">${g.label}</span>
+      <span class="gb-sub">${g.sub}</span>
+      <span class="gb-tema" style="background:${g.color}22;color:${g.color}">${tema}</span>
+    `;
+    btn.onclick = () => selectGrade(g);
+    gg.appendChild(btn);
+  });
+
+  // Trim badges
+  const tb = document.getElementById('trim-badges');
+  Object.entries(CALENDAR).forEach(([k,t]) => {
+    const b = document.createElement('div');
+    b.className = 'trim-badge';
+    b.style.background = t.color + '22';
+    b.style.border = `1px solid ${t.color}55`;
+    b.style.color = t.color;
+    b.textContent = t.label;
+    tb.appendChild(b);
+  });
+
+  // Load saved notes
+  try {
+    const saved = localStorage.getItem('pwa_ef_notes');
+    if (saved) state.notes = JSON.parse(saved);
+  } catch(e){}
+});
+
+/* ═══════ GRADE SELECT ═══════ */
+function selectGrade(grade) {
+  state.grade = grade;
+  renderSession();
+  showView('session');
+}
+
+/* ═══════ VIEW MANAGEMENT ═══════ */
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('v-' + name).classList.add('active');
+  state.currentView = name;
+
+  // Nav
+  document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + (name === 'calendar' ? 'calendar' : name === 'session' ? 'session' : 'home')).classList.add('active');
+
+  // Show/hide session nav buttons
+  const inSession = name === 'session' || name === 'calendar';
+  document.getElementById('nav-session').style.display = inSession ? '' : 'none';
+  document.getElementById('nav-calendar').style.display = inSession ? '' : 'none';
+  document.getElementById('btn-calendar-toggle').style.display = inSession ? '' : 'none';
+  document.getElementById('btn-back-home').style.display = inSession ? '' : 'none';
+}
+
+function goHome() { showView('home'); }
+function goSession() { renderSession(); showView('session'); }
+function goCalendar() { renderCalendar(); showView('calendar'); }
+
+document.getElementById('btn-calendar-toggle').onclick = () => {
+  if (state.currentView === 'calendar') goSession();
+  else goCalendar();
+};
+
+/* ═══════ RENDER SESSION ═══════ */
+function renderSession() {
+  const g = state.grade;
+  if (!g) return;
+
+  const tData = CALENDAR[state.trim];
+  const tc = tData.color;
+  const totalW = tData.weeks.length;
+  const wi = state.weekIdx;
+  const week = tData.weeks[wi];
+  const session = SESSIONS[g.id]?.[state.trim]?.[wi];
+  const comp = COMP[g.id]?.[state.trim];
+  const tema = tData.tema?.[g.id] || '';
+
+  // Update header date color
+  document.getElementById('hdate-display').style.color = tc;
+
+  // Trim tabs
+  const tabsEl = document.getElementById('trim-tabs');
+  tabsEl.innerHTML = '';
+  Object.entries(CALENDAR).forEach(([k,t]) => {
+    const tab = document.createElement('button');
+    tab.className = 'ttab';
+    tab.textContent = t.label.replace(' Trimestre','°');
+    tab.style.color = 'white';
+    if (k === state.trim) {
+      tab.style.background = t.color;
+      tab.style.borderColor = t.color;
+    } else {
+      tab.style.background = 'rgba(255,255,255,0.07)';
+      tab.style.borderColor = 'rgba(255,255,255,0.12)';
+    }
+    tab.onclick = () => { state.trim = k; state.weekIdx = 0; renderSession(); };
+    tabsEl.appendChild(tab);
+  });
+
+  // Week nav
+  const navEl = document.getElementById('week-nav');
+  navEl.innerHTML = `
+    <button class="wnav-btn" ${wi===0?'disabled':''} onclick="changeWeek(-1)">←</button>
+    <div class="wnav-info" style="background:${tc}18;border:1px solid ${tc}44">
+      <div class="wn-num" style="color:${tc}">${g.emoji} ${g.label} · Semana ${wi+1} / ${totalW}</div>
+      <div class="wn-rng">${week?.rng || ''} · ${tema}</div>
+    </div>
+    <button class="wnav-btn" ${wi>=totalW-1?'disabled':''} onclick="changeWeek(1)">→</button>
+  `;
+
+  // Session content
+  const scroll = document.getElementById('session-scroll');
+  scroll.innerHTML = '';
+
+  if (!session) {
+    scroll.innerHTML = `<div style="text-align:center;padding:40px;color:#475569"><div style="font-size:36px;margin-bottom:10px">🗓️</div><div style="font-size:13px">Sin sesión para esta semana.</div></div>`;
+    return;
+  }
+
+  const sections = [
+    { key:'obj',  label:'Objetivo',               icon:'🎯', idx:1, defOpen:true  },
+    { key:'evi',  label:'Evidencia de Aprendizaje',icon:'📌', idx:0, defOpen:true  },
+    { key:'act',  label:'Actividades y Recursos',  icon:'🏃', idx:2, defOpen:true  },
+    { key:'eval', label:'Estrategias de Evaluación',icon:'✅', idx:3, defOpen:false },
+    { key:'niv',  label:'Estrategia de Nivelación',icon:'🔁', idx:4, defOpen:false },
+    { key:'obs',  label:'Observaciones',           icon:'📝', idx:5, defOpen:false },
+  ];
+
+  sections.forEach(sec => {
+    const openKey = g.id + state.trim + wi + sec.key;
+    if (!(openKey in state.openSections)) state.openSections[openKey] = sec.defOpen;
+    const isOpen = state.openSections[openKey];
+    const acc = document.createElement('div');
+    acc.className = 'accordion';
+    const hdr = document.createElement('button');
+    hdr.className = 'acc-header';
+    hdr.style.background = isOpen ? tc + '28' : '';
+    hdr.innerHTML = `<span class="acc-icon">${sec.icon}</span><span class="acc-label">${sec.label}</span><span class="acc-arrow">${isOpen?'▲':'▼'}</span>`;
+    const body = document.createElement('div');
+    body.className = 'acc-body' + (isOpen ? ' open' : '');
+    const txt = document.createElement('div');
+    txt.className = 'acc-text';
+    txt.textContent = session[sec.idx] || '—';
+    body.appendChild(txt);
+    hdr.onclick = () => {
+      state.openSections[openKey] = !state.openSections[openKey];
+      body.classList.toggle('open');
+      hdr.querySelector('.acc-arrow').textContent = state.openSections[openKey] ? '▲' : '▼';
+      hdr.style.background = state.openSections[openKey] ? tc + '28' : '';
+    };
+    acc.appendChild(hdr);
+    acc.appendChild(body);
+    scroll.appendChild(acc);
+  });
+
+  // Competencias
+  if (comp) {
+    const compKey = g.id + state.trim + 'comp';
+    if (!(compKey in state.openSections)) state.openSections[compKey] = false;
+    const isOpen = state.openSections[compKey];
+    const acc = document.createElement('div');
+    acc.className = 'accordion';
+    const hdr = document.createElement('button');
+    hdr.className = 'acc-header';
+    hdr.style.background = isOpen ? '#1E3A5F' : '';
+    hdr.innerHTML = `<span class="acc-icon">🧠</span><span class="acc-label">Competencias del Trimestre</span><span class="acc-arrow">${isOpen?'▲':'▼'}</span>`;
+    const body = document.createElement('div');
+    body.className = 'acc-body' + (isOpen ? ' open' : '');
+    const compData = [
+      {label:'Saber Pensar',    color:'#60A5FA', val:comp.sp},
+      {label:'Saber Resolver',  color:'#86EFAC', val:comp.src},
+      {label:'Saber Comunicar', color:'#FCD34D', val:comp.scm},
+      {label:'Saber Convivir',  color:'#F9A8D4', val:comp.scv},
+    ];
+    const grid = document.createElement('div');
+    grid.className = 'comp-grid';
+    compData.forEach(cd => {
+      const item = document.createElement('div');
+      item.className = 'comp-item';
+      item.innerHTML = `<div class="ci-label" style="color:${cd.color}">${cd.label}</div><div class="ci-text">${cd.val}</div>`;
+      grid.appendChild(item);
+    });
+    body.appendChild(grid);
+    hdr.onclick = () => {
+      state.openSections[compKey] = !state.openSections[compKey];
+      body.classList.toggle('open');
+      hdr.querySelector('.acc-arrow').textContent = state.openSections[compKey] ? '▲' : '▼';
+      hdr.style.background = state.openSections[compKey] ? '#1E3A5F' : '';
+    };
+    acc.appendChild(hdr);
+    acc.appendChild(body);
+    scroll.appendChild(acc);
+  }
+
+  // Notes
+  const noteKey = g.id + '_' + state.trim + '_' + wi;
+  const notesAcc = document.createElement('div');
+  notesAcc.className = 'accordion';
+  const notesHdr = document.createElement('div');
+  notesHdr.className = 'acc-header';
+  notesHdr.style.cursor = 'default';
+  notesHdr.innerHTML = `<span class="acc-icon">📝</span><span class="acc-label">Seguimiento / Notas de clase</span>`;
+  const notesBody = document.createElement('div');
+  notesBody.className = 'acc-body open';
+  const ta = document.createElement('textarea');
+  ta.className = 'notes-area';
+  ta.placeholder = 'Observaciones, asistencia, incidencias, ajustes...';
+  ta.value = state.notes[noteKey] || '';
+  ta.oninput = () => {
+    state.notes[noteKey] = ta.value;
+    try { localStorage.setItem('pwa_ef_notes', JSON.stringify(state.notes)); } catch(e){}
+  };
+  notesBody.appendChild(ta);
+  notesAcc.appendChild(notesHdr);
+  notesAcc.appendChild(notesBody);
+  scroll.appendChild(notesAcc);
+
+  // Footer
+  const foot = document.createElement('div');
+  foot.className = 'footer-info';
+  foot.textContent = `Prof. Jhoan Suárez · ${g.sub} · 100 min/semana`;
+  scroll.appendChild(foot);
+
+  // Scroll to top
+  scroll.scrollTop = 0;
+}
+
+function changeWeek(delta) {
+  const tData = CALENDAR[state.trim];
+  const newIdx = state.weekIdx + delta;
+  if (newIdx < 0 || newIdx >= tData.weeks.length) return;
+  state.weekIdx = newIdx;
+  renderSession();
+}
+
+/* ═══════ RENDER CALENDAR ═══════ */
+function renderCalendar() {
+  const tData = CALENDAR[state.trim];
+  const tc = tData.color;
+  const ctx = state.todayCtx;
+
+  document.getElementById('cal-title').textContent = `${tData.label} — ${tData.weeks.length} semanas`;
+
+  const container = document.getElementById('cal-weeks');
+  container.innerHTML = '';
+
+  tData.weeks.forEach((w, i) => {
+    const div = document.createElement('div');
+    div.className = 'cal-week';
+    const isActive = state.weekIdx === i;
+    if (isActive) {
+      div.style.background = tc + '22';
+      div.style.borderColor = tc;
+    }
+
+    const numDiv = document.createElement('div');
+    numDiv.className = 'cal-wnum';
+    numDiv.style.background = isActive ? tc : 'rgba(255,255,255,0.1)';
+    numDiv.textContent = w.n;
+
+    const info = document.createElement('div');
+    info.className = 'cal-winfo';
+    info.innerHTML = `<div class="cal-wlabel" style="font-weight:${isActive?'bold':'normal'}">Semana ${w.n}</div><div class="cal-wrng">${w.rng}</div>`;
+
+    div.appendChild(numDiv);
+    div.appendChild(info);
+
+    // HOY badge
+    if (ctx.status === 'class' && ctx.trimKey === state.trim && ctx.weekIdx === i) {
+      const badge = document.createElement('div');
+      badge.className = 'badge-hoy';
+      badge.textContent = 'HOY';
+      div.appendChild(badge);
+    }
+
+    div.onclick = () => {
+      state.weekIdx = i;
+      renderSession();
+      showView('session');
+    };
+    container.appendChild(div);
+  });
+}
+
+/* ═══════ DEFAULT OPEN STATE FOR ACCORDIONS ═══════ */
+// sections already handled in renderSession with defOpen
+
+console.log('Planeador EF 2026 — listo ✅');
+</script>
+</body>
+</html>
